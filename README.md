@@ -24,7 +24,8 @@ Taps accept either form, both 1-based over cells:
 ## The animation
 
 [`media/lfsr_8bit_0xAA_taps0x1D_256steps.mp4`](media/lfsr_8bit_0xAA_taps0x1D_256steps.mp4)
-— 8 bits, state `0xAA`, mask `0x1D`, 256 clock steps, 1400x726, 15 fps.
+— 8 bits, state `0xAA`, mask `0x1D`, 256 clock steps, 1400x726, **4.95 fps**
+(0.33x real-time, 51.7 s).
 
 `0x1D = 0b0001_1101` read with bit 0 at the output end puts the taps on **cells 4, 5, 6, 8**:
 
@@ -50,8 +51,8 @@ First states: `AA D5 EA F5 FA 7D 3E 9F …`
 ```bash
 npm i -D playwright && npx playwright install chromium
 node render-frames.mjs
-ffmpeg -framerate 15 -i frames/f%03d.png -c:v libx264 -crf 18 \
-       -pix_fmt yuv420p -movflags +faststart media/lfsr.mp4
+ffmpeg -framerate 99/20 -i frames/f%03d.png -r 99/20 -c:v libx264 -crf 18 \
+       -pix_fmt yuv420p -movflags +faststart media/lfsr.mp4   # 4.95 fps = 0.33x
 ```
 
 The video is rendered *by the page itself*, so it cannot drift from the figure.
