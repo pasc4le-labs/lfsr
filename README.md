@@ -4,7 +4,8 @@ A parametric figure generator for a **Fibonacci LFSR** (linear-feedback shift re
 plus the tooling that turned it into an animation.
 
 Input a register state and a tap mask, get the schematic: cells, bit markers, hatched
-taps, the XOR chain and the feedback loop — `download SVG` for the vector file.
+taps, the XOR chain and the feedback loop. `next state` clocks the register one step,
+`download SVG` gives you the vector file.
 
 **Live:** <https://lfsr.vercel.app>
 
@@ -60,6 +61,12 @@ The video is rendered *by the page itself*, so it cannot drift from the figure.
 ```bash
 npx vercel deploy --prod      # index.html is the whole site
 ```
+
+## Credits
+
+Gate symbol: [XOR_ANSI.svg](https://commons.wikimedia.org/wiki/File:XOR_ANSI.svg) by
+jjbeard, public domain — embedded unmodified except for a mirror, since this figure
+runs its gates right-to-left with the output on the left.
 
 ## License
 
