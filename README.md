@@ -18,8 +18,16 @@ taps, the XOR chain and the feedback loop. `next state` clocks the register one 
 - `next = feedback + state[:-1]` — the register shifts toward the output.
 - `feedback = XOR` of the tapped bits, `f = ⊕ b_t`.
 
-Taps accept either form, both 1-based over cells:
-`6,10,12,16` — positions — or `0000010001010001` — a mask the width of the register.
+The state takes binary or hex, and the width comes from what you type: `0xAA` is 8
+cells, `0x00AA` is 16 (leading zeros count), `10101010` is 8. Bare hex works when it
+has letters (`AA`); a bare run of `0`/`1` is always binary, so write `0x10` for hex 10.
+
+Taps accept three forms, 1-based over cells: `6,10,12,16` positions,
+`0000010001010001` a mask the width of the register, or `0x1D` the same mask in hex —
+where bit 0 sits at the output end, so `0x1D` on 8 cells is `b4 ⊕ b5 ⊕ b6 ⊕ b8`.
+
+`next state` writes back in whichever notation the field is already in, and the
+read-out shows the next state in binary and hex.
 
 ## The animation
 

@@ -17,8 +17,10 @@
 </style>
 
 <div class="bar">
-  <label>register bits (cell 1 = leftmost)<input id="bits" type="text" size="22" value="1001100101110001"></label>
-  <label>tap mask / positions<input id="taps" type="text" size="16" value="6,10,12,16"></label>
+  <label>register state &mdash; bin or 0x hex<input id="bits" type="text" size="22" value="1001100101110001"
+         title="10101010, 0xAA or AA — width comes from the text, one hex digit = 4 cells"></label>
+  <label>taps &mdash; positions, bin or 0x hex<input id="taps" type="text" size="16" value="6,10,12,16"
+         title="6,10,12,16 or 0000010001010001 or 0x1D — in hex, bit 0 is the output end"></label>
   <label>accent<input id="acc" type="color" value="#d81e1e"></label>
   <button id="next">next state &nbsp;&#9656;</button>
   <button id="dl">download SVG</button>
@@ -31,20 +33,58 @@ const K = {CW:33, CH:33, YC:44, R:10.5, YG:110, GH:21, GW:28, STEP:6, X0:46, RM:
 
 const $ = id => document.getElementById(id);
 let lastNext = null;      // next state of the current draw, for the next-state button
+let lastState = null;     // last parsed {bits, hex} — hex > 0 means the field is hex notation
 const r1 = v => Math.round(v*10)/10;
 
+// register state: binary ("10101010"), or hex ("0xAA", "AA"). Width comes from the
+// text — one hex digit is four cells and leading zeros are significant.
+function parseState(s){
+  const raw  = s.trim().replace(/[\s_]/g, '');
+  const body = raw.replace(/^0x/i, '');
+  if (!body) return null;
+  if (/^0x/i.test(raw) || /[a-f]/i.test(body)){                       // hex
+    if (!/^[0-9a-f]+$/i.test(body)) return null;
+    return { bits: [...body].map(c => parseInt(c,16).toString(2).padStart(4,'0')).join(''),
+             hex: body.length };
+  }
+  if (!/^[01]+$/.test(body)) return null;                             // binary
+  return { bits: body, hex: 0 };
+}
+
+// taps: positions ("6,10,12,16"), binary mask the width of the register, or hex.
+// In hex, bit 0 is the output end — 0x1D on 8 cells is the same mask as 00011101.
 function parseTaps(s, n){
-  s = s.trim();
+  const raw = s.trim().replace(/[\s_]/g, '');
+  if (/^0x/i.test(raw) || (/[a-f]/i.test(raw) && /^[0-9a-f]+$/i.test(raw.replace(/^0x/i,'')))){
+    const body = raw.replace(/^0x/i, '');
+    const m = [...body].map(c => parseInt(c,16).toString(2).padStart(4,'0')).join('')
+                   .split('').reverse().join('');                     // index 0 = bit 0 = output end
+    const t = [];
+    for (let k = 0; k < Math.min(m.length, n); k++) if (m[k] === '1') t.push(n - k);
+    return t.sort((a,b) => a-b);
+  }
   let t = [];
-  if (/^[01]+$/.test(s) && s.length === n)          // full mask, e.g. 0000010001010001
-    t = [...s].map((c,i) => c === '1' ? i+1 : 0).filter(Boolean);
+  if (/^[01]+$/.test(raw) && raw.length === n)                        // full mask
+    t = [...raw].map((c,i) => c === '1' ? i+1 : 0).filter(Boolean);
   else
-    t = s.split(/[^\d]+/).filter(Boolean).map(Number);
+    t = raw.split(/[^\d]+/).filter(Boolean).map(Number);
   return [...new Set(t)].filter(v => v >= 1 && v <= n).sort((a,b) => a-b);
 }
 
+// n bits -> one hex digit per 4 cells, MSB first, no precision loss on long registers
+function bitsToHex(b, digits){
+  let h = '';
+  for (let i = 0; i < digits; i++){
+    const end = b.length - i*4;
+    h = parseInt(b.slice(Math.max(0, end-4), end) || '0', 2).toString(16).toUpperCase() + h;
+  }
+  return h;
+}
+
 function draw(){
-  const bits = ($('bits').value.match(/[01]/g) || []).join('') || '1';
+  const st = parseState($('bits').value);
+  if (st) lastState = st;                       // garbage in the field keeps the last figure
+  const bits = (lastState || { bits: '1', hex: 0 }).bits;
   const n    = bits.length;
   const ACC  = $('acc').value;
   const taps = parseTaps($('taps').value, n);
@@ -147,7 +187,7 @@ function draw(){
   note.innerHTML =
     `<b>f = ${taps.map(t => 'b' + t).join(' &oplus; ')}</b> = `
     + vals.map(bar).join(' &oplus; ') + ` = <b>${fb}</b>`
-    + ` &nbsp;&rarr;&nbsp; next state <b>${next}</b>`
+    + ` &nbsp;&rarr;&nbsp; next state <b>${next}</b> <span style="opacity:.65">0x${bitsToHex(next, Math.ceil(n/4))}</span>`
     + ` &nbsp;|&nbsp; period ≤ ${Math.pow(2,n)-1}`;
   lastNext = next;
   note.dataset.svg = new XMLSerializer().serializeToString($('stage').querySelector('svg'));
@@ -155,7 +195,9 @@ function draw(){
 
 $('next').addEventListener('click', () => {          // clock the register once
   if (!lastNext) return;
-  $('bits').value = lastNext;
+  $('bits').value = lastState && lastState.hex
+    ? '0x' + bitsToHex(lastNext, lastState.hex)       // write back in the notation in use
+    : lastNext;
   draw();
 });
 
